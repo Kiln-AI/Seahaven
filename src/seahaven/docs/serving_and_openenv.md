@@ -655,13 +655,13 @@ named, or leave `fixtures_dir` alone and ship `fixtures/` where it was.
 
 ## Evaluating with Kiln
 
-[Kiln](https://kiln.tech) connects to a Seahaven world as an OpenEnv client. Point Kiln at a served
+[Kiln](https://kiln.app) connects to a Seahaven world as an OpenEnv client. Point Kiln at a served
 world and it drives the sessions.
 
 Kiln is where the goal that Seahaven deliberately does not hold gets written down. Define a scenario
-against a world and a fixture, run it as an [eval](https://kiln.tech/features/evals) and grade the
+against a world and a fixture, run it as an [eval](https://kiln.app/features/evals) and grade the
 final state against what the scenario asked for, then
-[auto-optimize](https://kiln.tech/features/auto-optimize) the agent — prompts, models, fine-tuning —
+[auto-optimize](https://kiln.app/features/harness-tuner) the agent — prompts, models, fine-tuning —
 against that eval. Same world, same fixture, as many scenarios as the job needs.
 
 Seahaven is built by the Kiln AI team.
