@@ -165,8 +165,15 @@ const TOOLS = [
   },
   {
     name: "execute",
-    description:
+    // Pages long, with paragraphs and a list, as a real world's tool can be.
+    description: [
       "Run one read-write SQL statement against the instance. Sandboxed to this instance's database.",
+      "The statement runs in its own transaction. A statement that fails rolls back and changes nothing, and the error names the table and column it tripped on.",
+      "What is allowed:\n- SELECT, with joins, subqueries and common table expressions.\n- INSERT, UPDATE and DELETE on the issue, sprint and comment tables.\n- PRAGMA table_info, to read a table's columns.",
+      "What is refused:\n- More than one statement, separated by ';'.\n- CREATE, ALTER and DROP. The schema is the world's, not the agent's.\n- ATTACH, and anything else that reaches outside this instance.",
+      "Results come back as a list of rows, each row an object keyed by column name. A SELECT that matches nothing returns an empty list rather than an error. Results are capped at 500 rows; ask for fewer with LIMIT, and page with OFFSET.",
+      "Timestamps are ISO 8601 strings in UTC. Issue keys are the project key, a hyphen, then a number, such as ENG-12. Status values are the workflow's: todo, in_progress, in_review and done.",
+    ].join("\n\n"),
     input_schema: {
       type: "object",
       title: "execute",
@@ -276,7 +283,20 @@ const RESET_SCHEMA = {
       anyOf: [{ type: "string", enum: [...FIXTURES].sort() }, { type: "null" }],
       default: null,
       title: "Fixture",
-      description: "The fixture to start from, by id. Null starts a blank instance from the world's schema.",
+      // Seahaven appends each fixture's own description to the field's.
+      description: [
+        "The fixture to start from, by id. Null starts a blank instance from the world's schema.",
+        [
+          "The fixtures:",
+          "- `agency`: A twelve-person design agency with three client projects running at once.",
+          "  Every project has a backlog of about forty issues, half of them labelled by client.",
+          "- `big_co`: A large company with six teams, two years of closed issues and a sprint in",
+          "  progress on every team.",
+          "  ",
+          "  Use it to test search and paging: most queries match more than one page of results.",
+          "- `small_startup`: Four engineers, one project, and a backlog that nobody has groomed.",
+        ].join("\n"),
+      ].join("\n\n"),
     },
     startup: {
       anyOf: [{ $ref: "#/$defs/SeahavenStartup" }, { type: "null" }],

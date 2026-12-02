@@ -93,6 +93,43 @@ check(
 )
 await page.getByLabel("Label", { exact: true }).fill("agency run")
 await page.waitForTimeout(700)
+
+// --- long text an environment supplies is clamped, with a "see all" ---------
+//
+// The fixture's description lists every fixture, as Seahaven publishes it. It
+// shows three lines and a link, and the link opens all of it, line breaks
+// kept, in a modal stacked above this one.
+
+const lineCount = (locator) =>
+  locator.evaluate((element) => {
+    const height = element.getBoundingClientRect().height
+    return Math.round(height / parseFloat(getComputedStyle(element).lineHeight))
+  })
+const fixtureText = page.getByText(/The fixture to start from/)
+check((await lineCount(fixtureText)) === 3, "a long field description was not clamped to three lines")
+check(
+  (await page.getByRole("button", { name: "See all: startup · User Id" }).count()) === 0,
+  "a description that fits was given a 'see all' link",
+)
+const seeFixture = page.getByRole("button", { name: "See all: Fixture" })
+await seeFixture.click()
+const fixtureDialog = page.getByRole("dialog", { name: "Fixture" })
+check(
+  (await fixtureDialog.innerText()).includes("The fixtures:\n- `agency`") &&
+    (await fixtureDialog.getByText(/small_startup`: Four engineers/).isVisible()),
+  "'see all' did not show the whole description with its line breaks",
+)
+await shot(page, "see-all-in-dialog")
+await page.keyboard.press("Escape")
+check(
+  (await fixtureDialog.count()) === 0 &&
+    (await page.getByRole("dialog", { name: "New environment" }).isVisible()),
+  "Escape in the 'see all' modal did not close only that modal",
+)
+check(
+  await seeFixture.evaluate((element) => element === document.activeElement),
+  "closing the 'see all' modal did not return focus to its link",
+)
 check(
   (await page.getByText("Advanced: reset arguments").count()) === 0,
   "the JSON box was shown although the environment publishes a reset schema",
@@ -275,6 +312,29 @@ await page.getByLabel("Issue id").fill("")
 await page.getByRole("button", { name: "Call tool" }).click()
 await page.waitForTimeout(150)
 check(await page.getByText("required").first().isVisible(), "an empty required field was not caught")
+
+// --- a tool description pages long ----------------------------------------
+//
+// It is clamped so the form and the Call tool button stay in view.
+
+await page.getByRole("button", { name: /transition_issue/ }).first().click()
+await page.getByPlaceholder("Filter tools…").fill("execute")
+await page.getByRole("button", { name: /^execute/ }).click()
+await page.waitForTimeout(200)
+check(
+  (await lineCount(page.getByText(/Run one read-write SQL statement/))) === 3,
+  "a long tool description was not clamped to three lines",
+)
+check(await page.getByRole("button", { name: "Call tool" }).isVisible(), "a long tool description hid the form")
+await shot(page, "tool-long-description")
+await page.getByRole("button", { name: "See all: execute" }).click()
+const toolDialog = page.getByRole("dialog", { name: "execute" })
+check(
+  await toolDialog.getByText(/Status values are the workflow's/).isVisible(),
+  "'see all' did not show the whole tool description",
+)
+await toolDialog.getByRole("button", { name: "Close" }).click()
+check((await toolDialog.count()) === 0, "the 'see all' modal did not close")
 
 // --- state ------------------------------------------------------------------
 

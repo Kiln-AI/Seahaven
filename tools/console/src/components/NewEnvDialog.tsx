@@ -22,7 +22,7 @@ import {
   resetFieldsOf,
 } from "../lib/schema"
 import { ArgsForm, useFormValues } from "./ArgsForm"
-import { Badge, Button, Disclosure, FormField, Input, Modal, Switch, Textarea } from "./ui"
+import { Badge, Button, Disclosure, FormField, Input, LongText, Modal, Switch, Textarea } from "./ui"
 
 /** How long the dialog waits for `/metadata` and a first reset schema before it shows without them. */
 const SCHEMA_PATIENCE_MS = 2000
@@ -204,9 +204,16 @@ export function NewEnvDialog({
   const details = (
     <>
       {probe.state === "found" && probe.meta ? (
-        <div className="flex min-w-0 items-center gap-2 text-[12.5px]">
+        <div className="flex min-w-0 items-start gap-2 text-[12.5px]">
           <Badge tone="ok">{probe.meta.name ?? "environment"}</Badge>
-          <span className="truncate text-muted">{probe.meta.description}</span>
+          {probe.meta.description ? (
+            <LongText
+              text={probe.meta.description}
+              title={probe.meta.name ?? "Environment"}
+              lines={2}
+              className="min-w-0 flex-1 leading-snug text-muted"
+            />
+          ) : null}
         </div>
       ) : null}
       {probe.state === "quiet" ? (
@@ -281,16 +288,12 @@ export function NewEnvDialog({
     </>
   )
 
-  // The URL dialog is a sibling rather than a child: the backdrop blur makes
-  // the outer modal the containing block for anything fixed inside it.
   return (
     <>
       <Modal
         title="New environment"
         subtitle="Opens a socket, then resets it. One environment is one session holding one private instance."
-        // Every open modal closes on Escape, so this one ignores it while the URL
-        // dialog is stacked above it.
-        onClose={draftRoot === null ? onCancel : () => {}}
+        onClose={onCancel}
         footer={
           <>
             <Button

@@ -17,6 +17,7 @@ import {
   Disclosure,
   EmptyState,
   JsonView,
+  LongText,
   Switch,
   Textarea,
   cx,
@@ -137,7 +138,7 @@ export function ToolsPanel({ env, actions }: { env: LiveEnv; actions: EnvActions
           </span>
         </div>
         {tool?.description ? (
-          <p className="text-[13px] leading-relaxed text-muted">{tool.description}</p>
+          <LongText text={tool.description} title={tool.name} className="text-[13px] leading-relaxed text-muted" />
         ) : null}
       </div>
 
@@ -467,7 +468,11 @@ export function EnvInfoPanel({ env }: { env: LiveEnv }) {
       <div>
         <h3 className="text-[13px] font-semibold text-fg">Environment</h3>
         {env.metadata?.description ? (
-          <p className="mt-1 text-[13px] leading-relaxed text-muted">{env.metadata.description}</p>
+          <LongText
+            text={env.metadata.description}
+            title={env.metadata.name ?? "Environment"}
+            className="mt-1 text-[13px] leading-relaxed text-muted"
+          />
         ) : null}
       </div>
 
