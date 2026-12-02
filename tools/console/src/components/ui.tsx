@@ -15,6 +15,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react"
+import { createPortal } from "react-dom"
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ")
@@ -128,7 +129,9 @@ export function FormField({
           <span className="ml-auto font-mono text-[11px] text-faint">{typeHint}</span>
         ) : null}
       </div>
-      {description ? <p className="text-[12.5px] leading-snug text-muted">{description}</p> : null}
+      {description ? (
+        <LongText text={description} title={describedAs("Argument", label)} className="text-[12.5px] leading-snug text-muted" />
+      ) : null}
       {children(id)}
       {error ? <p className="text-[12.5px] font-medium text-danger">{error}</p> : null}
     </div>
@@ -217,38 +220,86 @@ export function Dot({ tone }: { tone: "ok" | "warn" | "danger" | "neutral" }) {
 
 // --- modal -----------------------------------------------------------------
 
+type OpenModal = { close: { current: () => void } }
+
+// The open modals, oldest first. Escape closes only the newest one: one shared
+// listener rather than one per modal, because a modal that closes during the
+// keydown would otherwise leave the next one down on top of the stack while the
+// same keydown is still reaching listeners.
+const openModals: OpenModal[] = []
+
+function closeTopModal(event: KeyboardEvent) {
+  if (event.key !== "Escape") return
+  const top = openModals.at(-1)
+  if (!top) return
+  event.preventDefault()
+  top.close.current()
+}
+
+function useModalStack(onClose: () => void) {
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    const entry: OpenModal = { close }
+    if (openModals.length === 0) window.addEventListener("keydown", closeTopModal)
+    openModals.push(entry)
+    return () => {
+      openModals.splice(openModals.indexOf(entry), 1)
+      if (openModals.length === 0) window.removeEventListener("keydown", closeTopModal)
+    }
+  }, [])
+}
+
+/** Moves focus into the dialog when it opens, unless a field in it took focus, and back out when it closes. */
+function useModalFocus(dialog: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const previous = document.activeElement
+    if (dialog.current && !dialog.current.contains(document.activeElement)) dialog.current.focus()
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
+    }
+  }, [])
+}
+
 export function Modal({
   title,
   subtitle,
   onClose,
   children,
   footer,
+  wide = false,
 }: {
   title: string
   subtitle?: string
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** For reading rather than filling in: a wider dialog. */
+  wide?: boolean
 }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [onClose])
+  const dialog = useRef<HTMLDivElement>(null)
+  useModalStack(onClose)
+  useModalFocus(dialog)
 
-  return (
+  // Into `body` rather than where it is rendered: a modal opened from inside
+  // another one would otherwise be positioned and clipped by the outer modal,
+  // whose backdrop blur makes it the containing block for anything fixed.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/45 p-6 backdrop-blur-[2px]">
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="my-8 w-full max-w-xl rounded-card border border-border bg-surface shadow-2xl"
+        tabIndex={-1}
+        className={cx(
+          "my-8 w-full rounded-card border border-border bg-surface shadow-2xl focus:outline-none",
+          wide ? "max-w-3xl" : "max-w-xl",
+        )}
       >
         <div className="flex items-start gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold text-fg">{title}</h2>
+            <h2 className="text-[15px] font-semibold break-words text-fg">{title}</h2>
             {subtitle ? <p className="mt-0.5 text-[12.5px] text-muted">{subtitle}</p> : null}
           </div>
           <Button variant="ghost" size="sm" onClick={onClose} className="ml-auto" aria-label="Close">
@@ -260,6 +311,79 @@ export function Modal({
           <div className="flex items-center gap-2 border-t border-border px-5 py-3">{footer}</div>
         ) : null}
       </div>
+    </div>,
+    document.body,
+  )
+}
+
+/** The title of a modal that shows the description of a `kind` of thing, named `name` when it has one. */
+export function describedAs(kind: string, name?: string | null): string {
+  return name ? `${kind} Description: ${name}` : `${kind} Description`
+}
+
+// --- long text -------------------------------------------------------------
+
+/**
+ * Text an environment supplies, of any length: a tool's description, a field's,
+ * the environment's own. At most `lines` lines are shown, and text that does
+ * not fit ends in a "see all" link that opens all of it in a modal, with its
+ * line breaks kept. The short view keeps line breaks too, but not blank lines,
+ * so a paragraph break does not spend one of the few lines on nothing.
+ */
+export function LongText({
+  text,
+  title,
+  lines = 3,
+  className,
+}: {
+  text: string
+  /** The title of the modal that shows all of the text: what the text describes. */
+  title: string
+  lines?: number
+  className?: string
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const [overflows, setOverflows] = useState(false)
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    const element = box.current
+    if (!element) return
+    const measure = () => setOverflows(element.scrollHeight > element.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [text, lines])
+
+  return (
+    // The link floats to the right of the last shown line. The `before` float
+    // is the spacer that pushes it down there, and its percentage height
+    // resolves only because the clamped box is a stretched flex item.
+    <div className={cx("flex", className)}>
+      <div
+        ref={box}
+        style={{ WebkitLineClamp: lines }}
+        className="overflow-hidden break-words whitespace-pre-line [display:-webkit-box] [-webkit-box-orient:vertical] before:float-right before:h-[calc(100%-1lh)] before:content-['']"
+      >
+        {overflows ? (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`See all: ${title}`}
+            onClick={() => setOpen(true)}
+            className="float-right clear-both ml-1 font-medium text-accent hover:underline"
+          >
+            see all
+          </button>
+        ) : null}
+        {text.replace(/\n\s*\n/g, "\n")}
+      </div>
+      {open ? (
+        <Modal title={title} onClose={() => setOpen(false)} wide>
+          <p className="text-[13px] leading-relaxed break-words whitespace-pre-wrap text-fg">{text}</p>
+        </Modal>
+      ) : null}
     </div>
   )
 }
