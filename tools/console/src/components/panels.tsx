@@ -20,6 +20,7 @@ import {
   LongText,
   Switch,
   Textarea,
+  describedAs,
   cx,
 } from "./ui"
 
@@ -138,7 +139,7 @@ export function ToolsPanel({ env, actions }: { env: LiveEnv; actions: EnvActions
           </span>
         </div>
         {tool?.description ? (
-          <LongText text={tool.description} title={tool.name} className="text-[13px] leading-relaxed text-muted" />
+          <LongText text={tool.description} title={describedAs("Tool", tool.name)} className="text-[13px] leading-relaxed text-muted" />
         ) : null}
       </div>
 
@@ -470,7 +471,7 @@ export function EnvInfoPanel({ env }: { env: LiveEnv }) {
         {env.metadata?.description ? (
           <LongText
             text={env.metadata.description}
-            title={env.metadata.name ?? "Environment"}
+            title={describedAs("Environment", env.metadata.name)}
             className="mt-1 text-[13px] leading-relaxed text-muted"
           />
         ) : null}

@@ -108,12 +108,12 @@ const lineCount = (locator) =>
 const fixtureText = page.getByText(/The fixture to start from/)
 check((await lineCount(fixtureText)) === 3, "a long field description was not clamped to three lines")
 check(
-  (await page.getByRole("button", { name: "See all: startup · User Id" }).count()) === 0,
+  (await page.getByRole("button", { name: "See all: Argument Description: startup · User Id" }).count()) === 0,
   "a description that fits was given a 'see all' link",
 )
-const seeFixture = page.getByRole("button", { name: "See all: Fixture" })
+const seeFixture = page.getByRole("button", { name: "See all: Argument Description: Fixture" })
 await seeFixture.click()
-const fixtureDialog = page.getByRole("dialog", { name: "Fixture" })
+const fixtureDialog = page.getByRole("dialog", { name: "Argument Description: Fixture" })
 check(
   (await fixtureDialog.innerText()).includes("The fixtures:\n- `agency`") &&
     (await fixtureDialog.getByText(/small_startup`: Four engineers/).isVisible()),
@@ -327,8 +327,8 @@ check(
 )
 check(await page.getByRole("button", { name: "Call tool" }).isVisible(), "a long tool description hid the form")
 await shot(page, "tool-long-description")
-await page.getByRole("button", { name: "See all: execute" }).click()
-const toolDialog = page.getByRole("dialog", { name: "execute" })
+await page.getByRole("button", { name: "See all: Tool Description: execute" }).click()
+const toolDialog = page.getByRole("dialog", { name: "Tool Description: execute" })
 check(
   await toolDialog.getByText(/Status values are the workflow's/).isVisible(),
   "'see all' did not show the whole tool description",

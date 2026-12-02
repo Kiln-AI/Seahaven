@@ -130,7 +130,7 @@ export function FormField({
         ) : null}
       </div>
       {description ? (
-        <LongText text={description} title={label} className="text-[12.5px] leading-snug text-muted" />
+        <LongText text={description} title={describedAs("Argument", label)} className="text-[12.5px] leading-snug text-muted" />
       ) : null}
       {children(id)}
       {error ? <p className="text-[12.5px] font-medium text-danger">{error}</p> : null}
@@ -314,6 +314,11 @@ export function Modal({
     </div>,
     document.body,
   )
+}
+
+/** The title of a modal that shows the description of a `kind` of thing, named `name` when it has one. */
+export function describedAs(kind: string, name?: string | null): string {
+  return name ? `${kind} Description: ${name}` : `${kind} Description`
 }
 
 // --- long text -------------------------------------------------------------

@@ -22,7 +22,7 @@ import {
   resetFieldsOf,
 } from "../lib/schema"
 import { ArgsForm, useFormValues } from "./ArgsForm"
-import { Badge, Button, Disclosure, FormField, Input, LongText, Modal, Switch, Textarea } from "./ui"
+import { Badge, Button, Disclosure, FormField, Input, LongText, Modal, Switch, Textarea, describedAs } from "./ui"
 
 /** How long the dialog waits for `/metadata` and a first reset schema before it shows without them. */
 const SCHEMA_PATIENCE_MS = 2000
@@ -209,7 +209,7 @@ export function NewEnvDialog({
           {probe.meta.description ? (
             <LongText
               text={probe.meta.description}
-              title={probe.meta.name ?? "Environment"}
+              title={describedAs("Environment", probe.meta.name)}
               lines={2}
               className="min-w-0 flex-1 leading-snug text-muted"
             />
