@@ -200,7 +200,7 @@ def refund_order(ctx: seahaven.Ctx, charge_id: str, channel: str) -> dict[str, o
 `seahaven serve` hosts your world as an [OpenEnv](https://github.com/huggingface/OpenEnv)
 environment, the open standard for RL environments. Every connection gets its own private instance.
 Each process can host hundreds of parallel instances. Drive it from Python, from
-[Kiln](https://kiln.tech), or from any OpenEnv client, such as OpenEnv's own generic client:
+[Kiln](https://kiln.app), or from any OpenEnv client, such as OpenEnv's own generic client:
 
 ```py
 from openenv import GenericEnvClient
@@ -241,7 +241,7 @@ See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for setup and the checks CI runs.
 
 ## Created by Kiln AI
 
-Seahaven is built by the team behind [Kiln](https://kiln.tech), a free app and open-source library
+Seahaven is built by the team behind [Kiln](https://kiln.app), a free app and open-source library
 for building better AI products. Kiln connects to any Seahaven world: write scenarios against a
-fixture, [evaluate](https://kiln.tech/features/evals) your agent on the state it leaves behind, then
-[auto-optimize](https://kiln.tech/features/auto-optimize) prompts and models against those evals.
+fixture, [evaluate](https://kiln.app/features/evals) your agent on the state it leaves behind, then
+[auto-optimize](https://kiln.app/features/harness-tuner) prompts and models against those evals.
